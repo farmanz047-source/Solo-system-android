@@ -21,8 +21,10 @@ import android.os.Vibrator
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
-import android.widget.LinearLayout
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import kotlin.math.abs
@@ -95,60 +97,74 @@ class DungeonOverlayService : Service() {
     private fun showBubble() {
         if (bubbleView != null) return
 
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-        }
+        val size = dp(76)
 
-        val circleSize = dp(56)
-        val circleBg = GradientDrawable().apply {
+        val circleMaskBg = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(Color.parseColor("#E6040711"))
-            setStroke(dp(3), Color.parseColor("#00E5FF"))
+            setColor(Color.parseColor("#040711"))
         }
 
-        val badgeText = TextView(this).apply {
-            text = "⚔"
-            textSize = 22f
-            setTextColor(Color.parseColor("#00E5FF"))
-            gravity = Gravity.CENTER
-            background = circleBg
-            elevation = dp(8).toFloat()
+        val container = FrameLayout(this).apply {
+            background = circleMaskBg
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+            elevation = dp(10).toFloat()
         }
 
-        val pillBg = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(20).toFloat()
-            setColor(Color.parseColor("#EB040711"))
-            setStroke(dp(2), Color.parseColor("#00E5FF"))
+        val avatarView = ImageView(this).apply {
+            setImageResource(R.drawable.hunter_launcher)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }
+
+        val bottomScrim = View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    Color.TRANSPARENT,
+                    Color.parseColor("#BF040711"),
+                    Color.parseColor("#F0040711")
+                )
+            )
         }
 
         timerText = TextView(this).apply {
             text = "00:00"
-            textSize = 13f
+            textSize = 13.5f
             typeface = Typeface.MONOSPACE
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(Color.parseColor("#E0FCFF"))
+            setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            background = pillBg
-            setPadding(dp(12), dp(4), dp(12), dp(4))
-            elevation = dp(10).toFloat()
+            setShadowLayer(6f, 0f, 1.5f, Color.BLACK)
         }
 
-        val circleParams = LinearLayout.LayoutParams(circleSize, circleSize)
-        val pillParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
+        val ringOverlay = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.TRANSPARENT)
+                setStroke(dp(3), Color.parseColor("#00E5FF"))
+            }
+        }
+
+        val fullParams = FrameLayout.LayoutParams(size, size)
+        val scrimParams = FrameLayout.LayoutParams(size, dp(36)).apply {
+            gravity = Gravity.BOTTOM
+        }
+        val timerParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT
         ).apply {
-            topMargin = -dp(10)
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp(8)
         }
 
-        container.addView(badgeText, circleParams)
-        container.addView(timerText, pillParams)
+        container.addView(avatarView, fullParams)
+        container.addView(bottomScrim, scrimParams)
+        container.addView(timerText, timerParams)
+        container.addView(ringOverlay, fullParams)
 
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            size,
+            size,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
